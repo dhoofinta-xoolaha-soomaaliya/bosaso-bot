@@ -1,0 +1,26 @@
+{
+  "name": "Bosaso Livestock Export — Somalia to Oman",
+  "short_name": "Bosaso Export",
+  "description": "Livestock sourcing, quarantine, and export marketplace from Bosaso Port, Somalia to Salalah & Muscat, Oman.",
+  "start_url": "/index.html",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#004c3f",
+  "theme_color": "#004c3f",
+  "lang": "so",
+  "icons": [
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2395/2395796.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "https://cdn-icons-png.flaticon.com/512/2395/2395796.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Private Owner Panel — Bosaso Livestock Export</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, sans-serif; }
+    body { background: #0f172a; color: #f8fafc; padding: 20px; }
+    .container { max-width: 900px; margin: 0 auto; }
+    .card { background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 20px; margin-bottom: 20px; }
+    h2 { color: #38bdf8; margin-bottom: 12px; font-size: 20px; }
+    input, button { padding: 10px; border-radius: 6px; border: 1px solid #475569; margin-top: 6px; }
+    input { background: #0f172a; color: #fff; width: 100%; }
+    button { background: #0284c7; color: #fff; border: none; font-weight: 600; cursor: pointer; }
+    .btn-danger { background: #dc2626; }
+    .btn-success { background: #059669; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 10px; background: #0f172a; border-radius: 6px; margin-top: 8px; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <!-- OWNER AUTHENTICATION GATE -->
+    <div class="card" id="login-box">
+      <h2>Owner Secure Access</h2>
+      <p style="font-size:14px; color:#94a3b8; margin-bottom:10px;">Authorized Email: mth.toreyeh@gmail.com</p>
+      <input type="email" id="owner-email" placeholder="Enter authorized owner email">
+      <button onclick="loginOwner()" style="margin-top:10px; width:100%;">Send Magic Link / Unlock Owner Dashboard</button>
+      <p id="auth-msg" style="font-size:13px; color:#38bdf8; margin-top:8px;"></p>
+    </div>
+
+    <!-- OWNER DASHBOARD -->
+    <div id="dashboard" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px;">
+        <h1>Owner Control Panel</h1>
+        <div>
+          <a href="index.html" target="_blank" style="color:#38bdf8; margin-right:15px;">Open Public Website &#8599;</a>
+          <button class="btn-danger" onclick="signOutOwner()">Sign Out</button>
+        </div>
+      </div>
+
+      <!-- 1. REMOTE & PRIVATE INTERNATIONAL SCREEN (100% Connected to Supabase) -->
+      <div class="card">
+        <h2>1. Remote International Screen &amp; Unlimited Videos</h2>
+        <label>Market News Ticker</label>
+        <input type="text" id="adm-news" placeholder="Enter live announcement...">
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:8px;">
+          <div><label>USD / OMR</label><input type="text" id="adm-omr" value="0.385"></div>
+          <div><label>USD / AED</label><input type="text" id="adm-aed" value="3.672"></div>
+        </div>
+        <button class="btn-success" onclick="saveScreenInfo()" style="margin-top:10px;">Update Live Screen &amp; Rates</button>
+
+        <hr style="border-color:#334155; margin:18px 0;">
+        <h4>Add Unlimited Advertising Videos (Upload to Storage or Paste MP4 Link)</h4>
+        <input type="text" id="vid-title" placeholder="Video Title">
+        <input type="text" id="vid-url" placeholder="Video URL (MP4 link)">
+        <input type="file" id="vid-file" accept="video/*">
+        <button onclick="addVideo()">+ Upload &amp; Add Video to Playlist</button>
+        <div id="video-list"></div>
+      </div>
+
+      <!-- 2. GALLERY IMAGES & PRICE MANAGEMENT (Add / Delete / Price Edit) -->
+      <div class="card">
+        <h2>2. Gallery Images &amp; Price Control</h2>
+        <input type="text" id="prod-name" placeholder="Livestock Name (e.g. Somali Camel)">
+        <input type="number" id="prod-price" placeholder="Price in USD ($)">
+        <input type="text" id="prod-img" placeholder="Image URL (or upload file below)">
+        <input type="file" id="prod-file" accept="image/*">
+        <button class="btn-success" onclick="addProduct()" style="margin-top:10px;">+ Upload Image &amp; Price to Public Gallery</button>
+        <div id="admin-gallery-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const SUPABASE_URL = "https://nukkauhdtfihkllhillc.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_hWWmpq3NMZoBlMdgegynNw_n1lojvDI";
+    const AUTHORIZED_EMAIL = "mth.toreyeh@gmail.com";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    async function checkSession() {
+      const { data: { session } } = await sb.auth.getSession();
+      if (session && session.user.email.toLowerCase() === AUTHORIZED_EMAIL) {
+        showDashboard();
+      }
+    }
+
+    sb.auth.onAuthStateChange((_event, session) => {
+      if (session && session.user.email.toLowerCase() === AUTHORIZED_EMAIL) {
+        showDashboard();
+      }
+    });
+
+    async function loginOwner() {
+      const email = document.getElementById('owner-email').value.trim().toLowerCase();
+      if (email !== AUTHORIZED_EMAIL) {
+        return alert("Access Denied: Unauthorized email.");
+      }
+      const { error } = await sb.auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: window.location.href }
+      });
+      if (error) {
+        alert("Auth Notice: " + error.message);
+      } else {
+        document.getElementById('auth-msg').innerText = "Secure sign-in link sent to " + email + ". Open your Gmail and click the link!";
+      }
+    }
+
+    function showDashboard() {
+      document.getElementById('login-box').style.display = 'none';
+      document.getElementById('dashboard').style.display = 'block';
+      renderAdminData();
+    }
+
+    async function signOutOwner() {
+      await sb.auth.signOut();
+      location.reload();
+    }
+
+    async function uploadToBucket(file, folder) {
+      const ext = file.name.split('.').pop();
+      const filePath = `${folder}/${Date.now()}.${ext}`;
+      const { error } = await sb.storage.from('international-media').upload(filePath, file);
+      if (error) {
+        alert("Storage Upload Error: " + error.message);
+        return null;
+      }
+      const { data } = sb.storage.from('international-media').getPublicUrl(filePath);
+      return data.publicUrl;
+    }
+
+    async function addProduct() {
+      const name = document.getElementById('prod-name').value;
+      const price = document.getElementById('prod-price').value;
+      const fileInput = document.getElementById('prod-file');
+      let img = document.getElementById('prod-img').value;
+
+      if (fileInput.files && fileInput.files[0]) {
+        img = await uploadToBucket(fileInput.files[0], 'products');
+      }
+      if (!name || !price || !img) return alert("Fill name, price, and image");
+
+      const { error } = await sb.from('products').insert([{ name, price: Number(price), img }]);
+      if (error) return alert("Database Error: " + error.message);
+
+      document.getElementById('prod-name').value = "";
+      document.getElementById('prod-price').value = "";
+      document.getElementById('prod-img').value = "";
+      fileInput.value = "";
+      renderAdminData();
+    }
+
+    async function updatePrice(id, newPrice) {
+      const { error } = await sb.from('products').update({ price: Number(newPrice) }).eq('id', id);
+      if (error) return alert("Database Error: " + error.message);
+      alert("Price updated across all devices!");
+    }
+
+    async function deleteProduct(id) {
+      if (!confirm("Confirm delete this item from public website?")) return;
+      const { error } = await sb.from('products').delete().eq('id', id);
+      if (error) return alert("Database Error: " + error.message);
+      renderAdminData();
+    }
+
+    async function getScreenData() {
+      const { data } = await sb.from('screen_settings').select('*').eq('id', 1).single();
+      return data || {
+        news: "Bosaso Port Export Schedule Open — Direct Quarantine Clearance to Salalah.",
+        omr: "0.385",
+        aed: "3.672",
+        videos: []
+      };
+    }
+
+    async function saveScreenInfo() {
+      const data = await getScreenData();
+      const news = document.getElementById('adm-news').value || data.news;
+      const omr = document.getElementById('adm-omr').value;
+      const aed = document.getElementById('adm-aed').value;
+
+      const { error } = await sb.from('screen_settings').upsert({ id: 1, news, omr, aed, videos: data.videos });
+      if (error) return alert("Database Error: " + error.message);
+      alert("International Screen updated across all devices!");
+    }
+
+    async function addVideo() {
+      const title = document.getElementById('vid-title').value;
+      const fileInput = document.getElementById('vid-file');
+      let url = document.getElementById('vid-url').value;
+
+      if (fileInput.files && fileInput.files[0]) {
+        url = await uploadToBucket(fileInput.files[0], 'videos');
+      }
+      if (!title || !url) return alert("Enter video title and URL or choose a video file");
+
+      const data = await getScreenData();
+      const updatedVideos = [...(data.videos || []), { title, url }];
+
+      const { error } = await sb.from('screen_settings').upsert({
+        id: 1,
+        news: data.news,
+        omr: data.omr,
+        aed: data.aed,
+        videos: updatedVideos
+      });
+      if (error) return alert("Database Error: " + error.message);
+
+      document.getElementById('vid-title').value = "";
+      document.getElementById('vid-url').value = "";
+      fileInput.value = "";
+      renderAdminData();
+    }
+
+    async function deleteVideo(idx) {
+      const data = await getScreenData();
+      const updatedVideos = [...(data.videos || [])];
+      updatedVideos.splice(idx, 1);
+
+      const { error } = await sb.from('screen_settings').update({ videos: updatedVideos }).eq('id', 1);
+      if (error) return alert("Database Error: " + error.message);
+      renderAdminData();
+    }
+
+    async function renderAdminData() {
+      const { data: products } = await sb.from('products').select('*').order('id', { ascending: true });
+      document.getElementById('admin-gallery-list').innerHTML = (products || []).map(p => `
+        <div class="row">
+          <span><strong>${p.name}</strong></span>
+          <div>
+            $<input type="number" value="${p.price}" style="width:90px;" onchange="updatePrice(${p.id}, this.value)">
+            <button class="btn-danger" onclick="deleteProduct(${p.id})">Delete</button>
+          </div>
+        </div>
+      `).join('');
+
+      const screen = await getScreenData();
+      document.getElementById('adm-news').value = screen.news;
+      document.getElementById('adm-omr').value = screen.omr;
+      document.getElementById('adm-aed').value = screen.aed;
+      document.getElementById('video-list').innerHTML = (screen.videos || []).map((v, i) => `
+        <div class="row">
+          <span>Video: ${v.title}</span>
+          <button class="btn-danger" onclick="deleteVideo(${i})">Remove</button>
+        </div>
+      `).join('');
+    }
+
+    checkSession();
+  </script>
+</body>
+</html>

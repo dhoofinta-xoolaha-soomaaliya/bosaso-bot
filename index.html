@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="so">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bosaso Livestock Export — Somalia to Oman</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --primary: #004c3f;
+      --accent: #008060;
+      --gold: #d97706;
+      --bg: #f4f6f8;
+      --dark: #111827;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--dark); line-height: 1.5; }
+    header { background: #fff; border-bottom: 1px solid #e5e7eb; padding: 14px 5%; display: flex; justify-content: space-between; align-items: center; position: sticky; top: 0; z-index: 100; flex-wrap: wrap; gap: 10px; }
+    .brand { font-size: 20px; font-weight: 800; color: var(--primary); }
+    nav { display: flex; gap: 14px; flex-wrap: wrap; font-size: 14px; }
+    nav a { text-decoration: none; color: #374151; font-weight: 600; }
+    .cart-btn { background: var(--dark); color: #fff; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: 600; }
+    .hero { background: linear-gradient(135deg, var(--primary), var(--accent)); color: #fff; padding: 55px 5%; text-align: center; }
+    .hero h1 { font-size: 34px; margin-bottom: 10px; }
+    .route-badge { display: inline-block; background: rgba(255,255,255,0.15); padding: 6px 14px; border-radius: 20px; font-size: 14px; margin-top: 10px; }
+    .section { max-width: 1200px; margin: 35px auto; padding: 0 20px; }
+    .card { background: #fff; border-radius: 10px; padding: 24px; box-shadow: 0 2px 8px rgba(0,0,0,0.05); margin-bottom: 25px; }
+    h2 { color: var(--primary); margin-bottom: 15px; font-size: 22px; border-bottom: 2px solid #e5e7eb; padding-bottom: 8px; }
+    .intl-screen { background: #090d16; color: #fff; border-radius: 12px; padding: 20px; border: 2px solid var(--gold); }
+    .ticker { background: #1f2937; padding: 10px; border-radius: 6px; color: #fbbf24; font-weight: 600; margin-bottom: 15px; }
+    .fx-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin-bottom: 15px; }
+    .fx-box { background: #111827; padding: 12px; border-radius: 8px; text-align: center; border: 1px solid #374151; }
+    .video-stage video { width: 100%; max-height: 420px; border-radius: 8px; background: #000; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; }
+    .item-card { border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; background: #fff; }
+    .item-card img { width: 100%; height: 200px; object-fit: cover; cursor: zoom-in; user-select: none; -webkit-user-drag: none; }
+    .item-body { padding: 15px; }
+    .btn { background: var(--accent); color: #fff; border: none; padding: 10px 14px; border-radius: 6px; cursor: pointer; font-weight: 600; width: 100%; margin-top: 8px; }
+    .btn-dark { background: var(--dark); }
+    /* Protected Image Viewer: Previous/Next, Zoom In/Out, Drag, Mobile Swipe, Close ONLY */
+    .lightbox { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.92); z-index: 999; flex-direction: column; align-items: center; justify-content: center; overflow: hidden; touch-action: none; }
+    .lb-controls { position: fixed; top: 15px; right: 20px; display: flex; gap: 10px; z-index: 1001; }
+    .lb-btn { background: rgba(255,255,255,0.2); color: #fff; border: 1px solid rgba(255,255,255,0.4); padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 16px; }
+    .lb-nav { position: fixed; top: 50%; transform: translateY(-50%); background: rgba(255,255,255,0.2); color: #fff; border: none; padding: 16px; font-size: 22px; cursor: pointer; z-index: 1001; border-radius: 50%; }
+    .lb-prev { left: 15px; }
+    .lb-next { right: 15px; }
+    #lb-img { max-width: 85vw; max-height: 75vh; transition: transform 0.1s ease-out; cursor: grab; user-select: none; -webkit-user-drag: none; }
+    .form-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; }
+    input, select, textarea { width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; margin-top: 4px; }
+    /* Cart Drawer: Add Only - No Delete, No Save, No Download */
+    .cart-drawer { display: none; position: fixed; top: 0; right: 0; width: 340px; height: 100%; background: #fff; box-shadow: -4px 0 15px rgba(0,0,0,0.15); z-index: 500; padding: 20px; flex-direction: column; justify-content: space-between; }
+    footer { background: var(--dark); color: #9ca3af; text-align: center; padding: 25px; margin-top: 40px; font-size: 14px; }
+  </style>
+</head>
+<body oncontextmenu="return false;">
+  <header>
+    <div class="brand">BOSASO LIVESTOCK EXPORT</div>
+    <nav>
+      <a href="#intl">International Screen</a>
+      <a href="#gallery">Gallery &amp; Prices</a>
+      <a href="#market">Traders &amp; Brokers</a>
+      <a href="#order">Voice &amp; Form Order</a>
+    </nav>
+    <button class="cart-btn" onclick="toggleCart()">Cart (<span id="cart-count">0</span>)</button>
+  </header>
+
+  <section class="hero">
+    <h1>Bosaso Livestock Export</h1>
+    <p>Founder &amp; Export Manager: Mohamed Abdi Elmi | Contact: +252907936593</p>
+    <div class="route-badge">Bosaso Port &rarr; Salalah Quarantine &rarr; Oman Markets</div>
+  </section>
+
+  <div class="section">
+    <!-- INTERNATIONAL SCREEN (100% Connected via Supabase Realtime) -->
+    <div class="card intl-screen" id="intl">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+        <h3 style="color:#fbbf24;">&#9679; INTERNATIONAL LIVE SCREEN</h3>
+        <span id="cloud-status" style="font-size:12px; background:#065f46; padding:4px 10px; border-radius:4px;">LIVE CLOUD SYNC</span>
+      </div>
+      <div class="ticker" id="intl-news">Bosaso Port Export Schedule Open — Direct Quarantine Clearance to Salalah.</div>
+      <div class="fx-grid">
+        <div class="fx-box"><small>USD / OMR</small><div id="fx-omr" style="font-size:18px; font-weight:bold;">0.385</div></div>
+        <div class="fx-box"><small>USD / AED</small><div id="fx-aed" style="font-size:18px; font-weight:bold;">3.672</div></div>
+        <div class="fx-box"><small>USD / EUR</small><div>0.920</div></div>
+        <div class="fx-box"><small>USD / SOS</small><div>26,500</div></div>
+      </div>
+      <div class="video-stage">
+        <h4 id="video-title" style="margin-bottom:8px; color:#e5e7eb;">Bosaso Export Showcase</h4>
+        <video id="intl-video" controls autoplay muted playsinline></video>
+      </div>
+    </div>
+
+    <!-- GALLERY & LIVE PRICES -->
+    <div class="card" id="gallery">
+      <h2>Livestock Gallery &amp; Live Prices</h2>
+      <div class="grid" id="gallery-grid"></div>
+    </div>
+
+    <!-- TRADERS & BROKERS MARKETPLACE -->
+    <div class="card" id="market">
+      <h2>Connect Livestock Traders &amp; Brokers</h2>
+      <div class="form-grid">
+        <div>
+          <h4>Trader — Post Order</h4>
+          <input type="text" id="tr-name" placeholder="Trader Name">
+          <input type="text" id="tr-wa" placeholder="WhatsApp (+252...)">
+          <select id="tr-animal"><option>Goats (Ari)</option><option>Sheep (Ido)</option><option>Cattle (Lo')</option></select>
+          <input type="number" id="tr-qty" placeholder="Quantity">
+          <button class="btn" onclick="postMarketOrder('Trader')">Post Trader Request</button>
+        </div>
+        <div>
+          <h4>Broker — Register &amp; Connect</h4>
+          <input type="text" id="br-name" placeholder="Broker Full Name">
+          <input type="text" id="br-wa" placeholder="Broker WhatsApp">
+          <input type="text" id="br-city" placeholder="City (Bosaso, Galkayo...)">
+          <button class="btn btn-dark" onclick="postMarketOrder('Broker')">Connect as Broker</button>
+        </div>
+      </div>
+      <div id="market-feed" style="margin-top:15px; padding:12px; background:#f9fafb; border-radius:6px; font-size:14px;">
+        <strong>Active Market Feed:</strong> Ready to connect traders &amp; brokers.
+      </div>
+    </div>
+
+    <!-- VOICE & FORM ORDERS -->
+    <div class="card" id="order">
+      <h2>Form &amp; Voice Order Submission</h2>
+      <div class="form-grid">
+        <div><label>Full Name</label><input type="text" id="ord-name" placeholder="Your Name"></div>
+        <div><label>WhatsApp Number</label><input type="text" id="ord-wa" placeholder="+252 / +968..."></div>
+        <div><label>Destination</label><select id="ord-dest"><option>Salalah, Oman</option><option>Muscat, Oman</option><option>UAE</option></select></div>
+      </div>
+      <div style="margin-top:15px; padding:12px; border:1px dashed #9ca3af; border-radius:6px;">
+        <strong>Optional Voice Order:</strong>
+        <button type="button" class="btn" style="width:auto; margin-left:10px;" onclick="startRec()">Record Voice</button>
+        <button type="button" class="btn btn-dark" style="width:auto;" onclick="stopRec()">Stop</button>
+        <span id="rec-status" style="margin-left:10px; font-size:13px; color:#008060;"></span>
+      </div>
+      <button class="btn" style="margin-top:15px; font-size:16px;" onclick="submitWhatsAppOrder()">Send Order via WhatsApp (+252907936593)</button>
+    </div>
+  </div>
+
+  <!-- PROTECTED IMAGE VIEWER (Prev/Next, Zoom In/Out, Drag, Mobile Swipe, Close ONLY) -->
+  <div class="lightbox" id="lightbox">
+    <div class="lb-controls">
+      <button class="lb-btn" onclick="zoomImg(0.25)">Zoom In (+)</button>
+      <button class="lb-btn" onclick="zoomImg(-0.25)">Zoom Out (-)</button>
+      <button class="lb-btn" onclick="closeLightbox()">&times;</button>
+    </div>
+    <button class="lb-nav lb-prev" onclick="changeSlide(-1)">&#8249;</button>
+    <img id="lb-img" src="" alt="Preview" draggable="false">
+    <button class="lb-nav lb-next" onclick="changeSlide(1)">&#8250;</button>
+  </div>
+
+  <!-- CART DRAWER (Add Only - No Delete, No Save, No Download) -->
+  <div class="cart-drawer" id="cart-drawer">
+    <div>
+      <div style="display:flex; justify-content:space-between; align-items:center; border-bottom:1px solid #eee; padding-bottom:10px;">
+        <h3>Selected Cart</h3>
+        <button onclick="toggleCart()" style="background:none; border:none; font-size:22px; cursor:pointer;">&times;</button>
+      </div>
+      <div id="cart-list" style="margin-top:15px; max-height:65vh; overflow-y:auto;"></div>
+    </div>
+    <div>
+      <div style="display:flex; justify-content:space-between; font-weight:bold; margin-bottom:12px;">
+        <span>Total:</span><span>$<span id="cart-total">0</span></span>
+      </div>
+      <button class="btn" onclick="orderCartWhatsApp()">Order Now via WhatsApp</button>
+    </div>
+  </div>
+
+  <footer>
+    Bosaso Livestock Export — Mohamed Abdi Elmi (+252907936593) | Secure Export Operations
+  </footer>
+
+  <script>
+    const SUPABASE_URL = "https://nukkauhdtfihkllhillc.supabase.co";
+    const SUPABASE_ANON_KEY = "sb_publishable_hWWmpq3NMZoBlMdgegynNw_n1lojvDI";
+
+    const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    const defaultProducts = [
+      { id: 1, name: "Somali Blackhead Sheep", price: 95, img: "https://images.unsplash.com/photo-1484557985045-edf25e08da73?auto=format&fit=crop&w=800&q=80" },
+      { id: 2, name: "Bosaso Export Goats", price: 85, img: "https://images.unsplash.com/photo-1524024973431-2ad916746881?auto=format&fit=crop&w=800&q=80" },
+      { id: 3, name: "Somali Beef Cattle", price: 480, img: "https://images.unsplash.com/photo-1546445317-29f4545e9d53?auto=format&fit=crop&w=800&q=80" }
+    ];
+
+    let products = [];
+    let cart = [];
+    let currentIndex = 0;
+    let scale = 1, posX = 0, posY = 0, isDragging = false, startX, startY, touchStartX = 0;
+
+    async function syncFromCloud() {
+      try {
+        const { data: prodData, error: prodErr } = await sb.from('products').select('*').order('id', { ascending: true });
+        if (!prodErr && prodData && prodData.length > 0) {
+          products = prodData;
+        } else {
+          products = JSON.parse(localStorage.getItem('ble_products')) || defaultProducts;
+        }
+
+        const { data: scrData, error: scrErr } = await sb.from('screen_settings').select('*').eq('id', 1).single();
+        if (!scrErr && scrData) {
+          applyScreenData(scrData);
+        } else {
+          const localScreen = JSON.parse(localStorage.getItem('ble_screen')) || {
+            news: "Bosaso Port Export Schedule Open — Direct Quarantine Clearance to Salalah.",
+            omr: "0.385",
+            aed: "3.672",
+            videos: [{ title: "Bosaso Livestock Export", url: "https://www.w3schools.com/html/mov_bbb.mp4" }]
+          };
+          applyScreenData(localScreen);
+        }
+
+        const { data: mktData } = await sb.from('market_orders').select('*').order('id', { ascending: false }).limit(8);
+        if (mktData && mktData.length > 0) renderMarketFeed(mktData);
+      } catch (e) {
+        products = defaultProducts;
+      }
+      renderGallery();
+    }
+
+    function applyScreenData(screenData) {
+      document.getElementById('intl-news').innerText = screenData.news;
+      document.getElementById('fx-omr').innerText = screenData.omr;
+      document.getElementById('fx-aed').innerText = screenData.aed;
+
+      const vidEl = document.getElementById('intl-video');
+      const titleEl = document.getElementById('video-title');
+      if (screenData.videos && screenData.videos.length > 0) {
+        let vIdx = 0;
+        if (vidEl.src !== screenData.videos[0].url) {
+          vidEl.src = screenData.videos[0].url;
+          titleEl.innerText = screenData.videos[0].title;
+        }
+        vidEl.onended = () => {
+          vIdx = (vIdx + 1) % screenData.videos.length;
+          vidEl.src = screenData.videos[vIdx].url;
+          titleEl.innerText = screenData.videos[vIdx].title;
+          vidEl.play();
+        };
+      }
+    }
+
+    function renderGallery() {
+      const grid = document.getElementById('gallery-grid');
+      grid.innerHTML = products.map((p, idx) => `
+        <div class="item-card">
+          <img src="${p.img}" alt="${p.name}" draggable="false" onclick="openLightbox(${idx})">
+          <div class="item-body">
+            <h4>${p.name}</h4>
+            <div style="color:#008060; font-weight:bold; margin:5px 0;">$${p.price} / head</div>
+            <button class="btn" onclick="addToCart(${p.id})">Add to Cart</button>
+          </div>
+        </div>
+      `).join('');
+    }
+
+    function renderMarketFeed(items) {
+      const feed = document.getElementById('market-feed');
+      feed.innerHTML = '<strong>Active Market Feed:</strong>' + items.map(m =>
+        `<div>&#10004; <strong>${m.role}:</strong> ${m.name} (${m.details || 'Connected'})</div>`
+      ).join('');
+    }
+
+    const lb = document.getElementById('lightbox');
+    const lbImg = document.getElementById('lb-img');
+    function openLightbox(idx) {
+      if (!products.length) return;
+      currentIndex = idx;
+      resetTransform();
+      lbImg.src = products[currentIndex].img;
+      lb.style.display = 'flex';
+    }
+    function closeLightbox() { lb.style.display = 'none'; }
+    function changeSlide(dir) {
+      if (!products.length) return;
+      currentIndex = (currentIndex + dir + products.length) % products.length;
+      resetTransform();
+      lbImg.src = products[currentIndex].img;
+    }
+    function zoomImg(delta) {
+      scale = Math.min(Math.max(1, scale + delta), 4);
+      if (scale === 1) { posX = 0; posY = 0; }
+      updateTransform();
+    }
+    function resetTransform() { scale = 1; posX = 0; posY = 0; updateTransform(); }
+    function updateTransform() { lbImg.style.transform = `translate(${posX}px, ${posY}px) scale(${scale})`; }
+
+    lbImg.addEventListener('mousedown', e => {
+      if (scale <= 1) return;
+      isDragging = true;
+      startX = e.clientX - posX;
+      startY = e.clientY - posY;
+    });
+    window.addEventListener('mousemove', e => {
+      if (!isDragging) return;
+      posX = e.clientX - startX;
+      posY = e.clientY - startY;
+      updateTransform();
+    });
+    window.addEventListener('mouseup', () => isDragging = false);
+
+    lb.addEventListener('touchstart', e => {
+      if (scale === 1) touchStartX = e.touches[0].clientX;
+      else { startX = e.touches[0].clientX - posX; startY = e.touches[0].clientY - posY; }
+    });
+    lb.addEventListener('touchmove', e => {
+      if (scale > 1) {
+        posX = e.touches[0].clientX - startX;
+        posY = e.touches[0].clientY - startY;
+        updateTransform();
+      }
+    });
+    lb.addEventListener('touchend', e => {
+      if (scale === 1) {
+        const diff = e.changedTouches[0].clientX - touchStartX;
+        if (diff > 50) changeSlide(-1);
+        if (diff < -50) changeSlide(1);
+      }
+    });
+
+    function addToCart(id) {
+      const item = products.find(p => p.id === id);
+      if (item) { cart.push(item); updateCartUI(); }
+    }
+    function updateCartUI() {
+      document.getElementById('cart-count').innerText = cart.length;
+      const list = document.getElementById('cart-list');
+      let total = 0;
+      list.innerHTML = cart.map(c => {
+        total += Number(c.price);
+        return `<div style="display:flex; justify-content:space-between; padding:8px 0; border-bottom:1px solid #eee;"><span>${c.name}</span><strong>$${c.price}</strong></div>`;
+      }).join('');
+      document.getElementById('cart-total').innerText = total;
+    }
+    function toggleCart() {
+      const d = document.getElementById('cart-drawer');
+      d.style.display = d.style.display === 'flex' ? 'none' : 'flex';
+    }
+    function orderCartWhatsApp() {
+      if (!cart.length) return alert("Cart is empty");
+      const summary = cart.map(c => `${c.name} ($${c.price})`).join(", ");
+      const msg = encodeURIComponent(`New Cart Order: ${summary} | Total: $${document.getElementById('cart-total').innerText}`);
+      window.open(`https://wa.me/252907936593?text=${msg}`, '_blank');
+    }
+
+    async function postMarketOrder(role) {
+      const name = role === 'Trader' ? document.getElementById('tr-name').value : document.getElementById('br-name').value;
+      const wa = role === 'Trader' ? document.getElementById('tr-wa').value : document.getElementById('br-wa').value;
+      const details = role === 'Trader'
+        ? `${document.getElementById('tr-animal').value} x ${document.getElementById('tr-qty').value}`
+        : `City: ${document.getElementById('br-city').value}`;
+      if (!name) return alert("Enter name first");
+
+      await sb.from('market_orders').insert([{ role, name, whatsapp: wa, details }]);
+      syncFromCloud();
+    }
+
+    let mediaRecorder;
+    function startRec() {
+      navigator.mediaDevices.getUserMedia({ audio: true }).then(stream => {
+        mediaRecorder = new MediaRecorder(stream);
+        mediaRecorder.start();
+        document.getElementById('rec-status').innerText = "Recording voice...";
+      }).catch(() => alert("Microphone permission needed"));
+    }
+    function stopRec() {
+      if (mediaRecorder) {
+        mediaRecorder.stop();
+        document.getElementById('rec-status').innerText = "Voice recorded.";
+      }
+    }
+    function submitWhatsAppOrder() {
+      const name = document.getElementById('ord-name').value;
+      const dest = document.getElementById('ord-dest').value;
+      const msg = encodeURIComponent(`Bosaso Livestock Order\nName: ${name}\nDestination: ${dest}`);
+      window.open(`https://wa.me/252907936593?text=${msg}`, '_blank');
+    }
+
+    sb.channel('public-live-sync')
+      .on('postgres_changes', { event: '*', schema: 'public' }, () => syncFromCloud())
+      .subscribe();
+
+    window.addEventListener('storage', syncFromCloud);
+    syncFromCloud();
+  </script>
+  <!-- Ku dar gudaha <head> -->
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#004c3f">
+
+<!-- Ku dar dhammaadka <script> -->
+<script>
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js');
+  }
+</script>
+</body>
+</html>
